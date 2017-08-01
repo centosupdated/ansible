@@ -1,0 +1,12 @@
+diff -up ansible-2.3.0.0/requirements.txt.bak ansible-2.3.0.0/requirements.txt
+--- ansible-2.3.0.0/requirements.txt.bak	2017-04-12 08:37:59.217167604 -0700
++++ ansible-2.3.0.0/requirements.txt	2017-04-12 08:38:33.969286602 -0700
+@@ -3,7 +3,7 @@
+ # packages.  Thus, this should be the loosest set possible (only required
+ # packages, not optional ones, and with the widest range of versions that could
+ # be suitable)
+-jinja2
++jinja2 >= 2.6
+ PyYAML
+ paramiko
+ pycrypto >= 2.6

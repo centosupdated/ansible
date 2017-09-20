@@ -21,19 +21,16 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 
 Name: ansible
 Summary: SSH-based configuration management, deployment, and task execution system
-Version: 2.3.1.0
-Release: 3%{?dist}
+Version: 2.3.2.0
+Release: 2%{?dist}
 
 Group: Development/Libraries
 License: GPLv3+
 Source0: http://releases.ansible.com/ansible/%{name}-%{version}.tar.gz
 
-# Fixes a regression in 2.3.0 - see https://github.com/ansible/ansible/issues/25933
-Patch0:  ansible-pr-23391.patch
 # Provides default search paths, among them /usr/share/ansible/roles,
 # which will be used in other packages
-#Patch1:  ansible-pr-23038.patch
-Patch1:  ansible-rolepath.patch
+Patch0:  ansible-rolepath.patch
 
 # Patch to utilize a newer jinja2 package on epel6
 # Non-upstreamable as it creates a dependency on a specific version of jinja.
@@ -109,6 +106,7 @@ Requires: python-paramiko
 # is deprecated, just ignore it
 #Requires: python-keyczar
 Requires: python-httplib2
+Requires: python-passlib
 Requires: python-setuptools
 Requires: python-six
 Requires: sshpass
@@ -220,7 +218,6 @@ This package installs extensive documentation for ansible
 %prep
 %setup -q
 %patch0 -p1
-%patch1 -p1
 
 %if 0%{?rhel} == 6
 %patch100 -p1
@@ -339,6 +336,17 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Thu Aug 24 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.3.2.0-2
+- Add a runtime dependency on python-passlib (bz #1484860).
+
+* Tue Aug 08 2017 Ryan Brown <rybrown@redhat.com> - 2.3.2.0-1
+- Rebase to Ansible 2.3.2 release
+- Resolves bz #1478867
+
+* Tue Aug 08 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.3.2.0-0.1.rc5
+- Update to the latest release candidate of 2.3.2.0 (rc5)
+- Drop the patch for issue 25933 (bz #1463440), it is included upstream.
+
 * Mon Jun 26 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.3.1.0-3
 - Claim ownership of the /usr/share/ansible and /usr/share/ansible/roles dirs.
 

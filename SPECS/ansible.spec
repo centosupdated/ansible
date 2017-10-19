@@ -21,8 +21,8 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 
 Name: ansible
 Summary: SSH-based configuration management, deployment, and task execution system
-Version: 2.3.2.0
-Release: 2%{?dist}
+Version: 2.4.0.0
+Release: 5%{?dist}
 
 Group: Development/Libraries
 License: GPLv3+
@@ -31,6 +31,10 @@ Source0: http://releases.ansible.com/ansible/%{name}-%{version}.tar.gz
 # Provides default search paths, among them /usr/share/ansible/roles,
 # which will be used in other packages
 Patch0:  ansible-rolepath.patch
+# Fixes CVE-2017-7550
+Patch1:  ansible-pr-30875.patch
+# Fixes upstream #30618 - broken selinux module
+Patch2:  ansible-selinux-issue-30618.patch
 
 # Patch to utilize a newer jinja2 package on epel6
 # Non-upstreamable as it creates a dependency on a specific version of jinja.
@@ -62,9 +66,11 @@ BuildRequires: python-sphinx
 %if %{with tests}
 %if (0%{?fedora} ||  0%{?rhel} > 6)
 BuildRequires: PyYAML
-BuildRequires: python-crypto
+BuildRequires: python-cryptography
 BuildRequires: python-paramiko
-BuildRequires: python-keyczar
+# accelerate is the only thing that makes keyczar mandatory.  Since accelerate
+# is deprecated, ignore keyczar
+#Requires: python-keyczar
 BuildRequires: python-six
 BuildRequires: python-nose
 BuildRequires: python-coverage
@@ -100,32 +106,18 @@ BuildRequires: python-jinja2
 %endif
 
 Requires: PyYAML
-Requires: python-crypto
+Requires: python-cryptography
+Requires: python-passlib
 Requires: python-paramiko
 # accelerate is the only thing that makes keyczar mandatory.  Since accelerate
 # is deprecated, just ignore it
 #Requires: python-keyczar
 Requires: python-httplib2
-Requires: python-passlib
 Requires: python-setuptools
 Requires: python-six
 Requires: sshpass
-%endif
-
-%if 0%{?rhel} == 6
-# RHEL 6 needs a newer version of the pycrypto library for the ansible-vault
-# command.  Note: If other pieces of ansible also grow to need pycrypto you may
-# need to add: Requires: python-crypto or patch the other pieces of ansible to
-# make use of this forward compat package (see the patch for ansible-vault
-# above to see what needs to be done.)
-Requires: python-crypto2.6
-# The python-2.6 stdlib json module has a bug that affects the ansible
-# to_nice_json filter
-Requires: python-simplejson
-
-# For testing
-BuildRequires: python-crypto2.6
-BuildRequires: python-simplejson
+# needed for json_query filter
+Requires: python2-jmespath
 %endif
 
 # 
@@ -161,7 +153,7 @@ BuildRequires: python3-setuptools
 # For tests
 BuildRequires: python3-PyYAML
 BuildRequires: python3-paramiko
-BuildRequires: python3-crypto
+BuildRequires: python3-cryptography
 # accelerate is the only thing that makes keyczar mandatory.  Since accelerate
 # is deprecated, just ignore it
 #BuildRequires: python-keyczar
@@ -179,7 +171,8 @@ BuildRequires: python3-jinja2
 
 Requires: python3-PyYAML
 Requires: python3-paramiko
-Requires: python3-crypto
+Requires: python3-cryptography
+Requires: python3-passlib
 # accelerate is the only thing that makes keyczar mandatory.  Since accelerate
 # is deprecated, just ignore it
 #Requires: python3-keyczar
@@ -187,6 +180,8 @@ Requires: python3-setuptools
 Requires: python3-six
 Requires: python3-jinja2
 Requires: sshpass
+# needed for json_query filter
+Requires: python3-jmespath
 %endif
 
 
@@ -218,6 +213,8 @@ This package installs extensive documentation for ansible
 %prep
 %setup -q
 %patch0 -p1
+%patch1 -p1
+%patch2 -p1
 
 %if 0%{?rhel} == 6
 %patch100 -p1
@@ -336,6 +333,18 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Tue Oct 3 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.0.0-5
+- Backport a fix for the selinux module. Upstream github issue 30618
+
+* Tue Oct 3 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.0.0-4
+- Backport patch for CVE-2017-7550 - PR#30875 rhbz#1473645
+
+* Thu Sep 21 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.0.0-3
+- Require python-jmespath, needed for the json_query filter. bz #1484910
+
+* Fri Sep 15 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.0.0-1
+- Rebase to the Ansible 2.4.0.0 release (bz #1492477).
+
 * Thu Aug 24 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.3.2.0-2
 - Add a runtime dependency on python-passlib (bz #1484860).
 

@@ -9,6 +9,12 @@
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 %endif
 
+%if 0%{?fedora} || 0%{?rhel} >= 8
+%global with_docs 1
+%else
+%global with_docs 0
+%endif
+
 %if 0%{?fedora}
 %global with_python3 1
 %bcond_without tests
@@ -21,8 +27,8 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 
 Name: ansible
 Summary: SSH-based configuration management, deployment, and task execution system
-Version: 2.4.0.0
-Release: 5%{?dist}
+Version: 2.4.1.0
+Release: 1%{?dist}
 
 Group: Development/Libraries
 License: GPLv3+
@@ -31,10 +37,6 @@ Source0: http://releases.ansible.com/ansible/%{name}-%{version}.tar.gz
 # Provides default search paths, among them /usr/share/ansible/roles,
 # which will be used in other packages
 Patch0:  ansible-rolepath.patch
-# Fixes CVE-2017-7550
-Patch1:  ansible-pr-30875.patch
-# Fixes upstream #30618 - broken selinux module
-Patch2:  ansible-selinux-issue-30618.patch
 
 # Patch to utilize a newer jinja2 package on epel6
 # Non-upstreamable as it creates a dependency on a specific version of jinja.
@@ -46,14 +48,12 @@ Url: http://ansible.com
 BuildArch: noarch
 
 %if 0%{?rhel} && 0%{?rhel} <= 5
+# On RHEL6 use the python26 stack
 BuildRequires: python26-devel
-
 Requires: python26-PyYAML
 Requires: python26-paramiko
 Requires: python26-jinja2
-Requires: python26-keyczar
-
-%else
+%endif
 
 BuildRequires: python2-devel
 BuildRequires: python-setuptools
@@ -116,7 +116,10 @@ Requires: python-httplib2
 Requires: python-setuptools
 Requires: python-six
 Requires: sshpass
+
+%if (0%{?fedora} ||  0%{?rhel} > 6)
 # needed for json_query filter
+# but avoid on rhel6 due to amazon linux conflicts
 Requires: python2-jmespath
 %endif
 
@@ -213,8 +216,6 @@ This package installs extensive documentation for ansible
 %prep
 %setup -q
 %patch0 -p1
-%patch1 -p1
-%patch2 -p1
 
 %if 0%{?rhel} == 6
 %patch100 -p1
@@ -229,7 +230,7 @@ cp -a . %{py3dir}
 %{__python2} setup.py build
 # Build docs
 # EPEL6/7 don't have a recent enough sphinx to build the docs
-%if 0%{?fedora} || 0%{?rhel} >= 8
+%if %with_docs
   make webdocs
 %endif
 
@@ -245,8 +246,15 @@ pushd %{py3dir}
 popd
 
 for i in $RPM_BUILD_ROOT/%{_bindir}/ansible* ; do
-    mv $i $i-%{python3_version}
-    ln -s %{_bindir}/$(basename $i)-%{python3_version} $i-3
+    if [ $(basename $i) = "ansible-connection" -o $(basename $i) = "ansible" ] ; then
+        mv $i $i-%{python3_version}
+        ln -s %{_bindir}/$(basename $i)-%{python3_version} $i-3
+    else
+        # The ansible commands are themselves symlinks to /usr/bin/ansible.
+        # Need to change them to point to the python3 version
+        ln -s %{_bindir}/ansible-3 $i-%{python3_version}
+        ln -s %{_bindir}/$(basename $i)-%{python3_version} $i-3
+    fi
 done
 %endif # with_python3
 
@@ -266,7 +274,7 @@ mkdir -p $RPM_BUILD_ROOT/%{_mandir}/man1
 cp -v docs/man/man1/*.1 $RPM_BUILD_ROOT/%{_mandir}/man1/
 
 cp -pr docs/docsite/rst .
-%if 0%{?fedora} || 0%{?rhel} >= 8
+%if %with_docs
   cp -pr docs/docsite/_build/html .
 %endif
 
@@ -328,11 +336,15 @@ rm -rf $RPM_BUILD_ROOT
 
 %files -n ansible-doc
 %doc rst
-%if 0%{?fedora} || 0%{?rhel} >= 8
+%if %with_docs
 %doc html
 %endif
 
 %changelog
+* Tue Nov 7 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.1.0-1
+- Sync with Fedora version 2.4.1.0-2, brings Ansible 2.4.1.0.
+- Drop upstream patches.
+
 * Tue Oct 3 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.0.0-5
 - Backport a fix for the selinux module. Upstream github issue 30618
 

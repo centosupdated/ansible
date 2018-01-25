@@ -27,8 +27,8 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-buildroot
 
 Name: ansible
 Summary: SSH-based configuration management, deployment, and task execution system
-Version: 2.4.1.0
-Release: 1%{?dist}
+Version: 2.4.2.0
+Release: 2%{?dist}
 
 Group: Development/Libraries
 License: GPLv3+
@@ -270,6 +270,7 @@ mkdir -p $RPM_BUILD_ROOT/etc/ansible/roles/
 cp examples/hosts $RPM_BUILD_ROOT/etc/ansible/
 cp examples/ansible.cfg $RPM_BUILD_ROOT/etc/ansible/
 mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles
+mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/plugins
 mkdir -p $RPM_BUILD_ROOT/%{_mandir}/man1
 cp -v docs/man/man1/*.1 $RPM_BUILD_ROOT/%{_mandir}/man1/
 
@@ -323,6 +324,7 @@ rm -rf $RPM_BUILD_ROOT
 %doc %{_mandir}/man1/ansible*
 %dir /usr/share/ansible
 %dir /usr/share/ansible/roles
+%dir /usr/share/ansible/plugins
 
 %if 0%{?with_python3}
 %files -n ansible-python3
@@ -341,6 +343,13 @@ rm -rf $RPM_BUILD_ROOT
 %endif
 
 %changelog
+* Tue Jan 16 2018 Pavel Cahyna <pcahyna@redhat.com> - 2.4.2.0-2
+- Bump Release to not conflict with EPEL
+
+* Tue Dec 19 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.2.0-1
+- Update to Ansible 2.4.2.0, unbreaks ansible-pull (bz #1506781, issue 31449)
+- Claim ownership of the /usr/share/ansible/plugins dir (bz #1499847)
+
 * Tue Nov 7 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.4.1.0-1
 - Sync with Fedora version 2.4.1.0-2, brings Ansible 2.4.1.0.
 - Drop upstream patches.

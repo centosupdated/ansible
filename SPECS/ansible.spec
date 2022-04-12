@@ -10,7 +10,7 @@
 
 Name:           ansible
 Summary:        Curated set of Ansible collections included in addition to ansible-core
-Version:        5.5.0
+Version:        5.6.0
 Release:        1%{?dist}
 
 License:        GPLv3+
@@ -19,8 +19,16 @@ Url:            https://ansible.com
 BuildArch:      noarch
 
 BuildRequires:  findutils
+
+# for rhel8 we expect python38 as it's required by ansible-core
+# on Fedora current version it's already higher so requiring python3 
+%if 0%{?rhel} == 8
 BuildRequires:  python38-devel
 BuildRequires:  python38-setuptools
+%else
+BuildRequires:  python3-devel
+BuildRequires:  python3-setuptools
+%endif
 
 %if 0%{?with_tests}
 # TODO build-requires
@@ -112,6 +120,9 @@ echo "[END] Delete unnecessary files and directories"
 %{python3_sitelib}/*egg-info
 
 %changelog
+* Tue Apr 12 2022 Fabian Arrotin <arrfab@centos.org> - 5.6.0-1
+- Bumped to 5.6.0 version
+
 * Tue Mar 15 2022 David Moreau-Simard <moi@dmsimard.com> - 5.5.0-1
 - Update to latest upstream release
 
